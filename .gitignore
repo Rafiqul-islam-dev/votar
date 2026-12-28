@@ -5,8 +5,7 @@ coverage/
 .DS_Store
 *.log
 !.env.example
-branch_structure.json
-temp_auto_push.bat
-temp_interactive_push.bat
-.gitignore
+
+# voter list PDFs - never commit
+doc/
 config.bat

@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "data": "node scripts/convert-pdf.mjs",
     "dev": "node init && vite --port=3000 --host=0.0.0.0",
     "build": "node init && vite build",
     "preview": "vite preview",
@@ -16,6 +17,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
+    "html-to-image": "^2.3.64",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "node-fetch": "^3.3.2",
@@ -24,12 +26,14 @@
     "vite": "^6.2.0"
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0",
-    "@types/express": "^4.17.21"
+    "vite": "^6.2.0"
   }
 }

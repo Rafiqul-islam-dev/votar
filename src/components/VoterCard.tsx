@@ -1,234 +1,127 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Check, Copy, MapPin, Printer, Share2 } from 'lucide-react';
 import { Voter } from '../types';
-import { motion } from 'motion/react';
-import { Copy, Share2, CheckCircle } from 'lucide-react';
- 
+import { toBn } from '../services/voterService';
+
+const describe = (voter: Voter) =>
+  [
+    `নাম: ${voter.name}`,
+    `ভোটার নং: ${voter.voter_no}`,
+    `ক্রমিক নং: ${toBn(voter.serial_no)} (${voter.gender})`,
+    `পিতা: ${voter.father_name}`,
+    `মাতা: ${voter.mother_name}`,
+    `জন্ম তারিখ: ${voter.date_of_birth}`,
+    `ভোটার এলাকা: ${voter.area_name} (${toBn(voter.area_code)})`,
+    `ঠিকানা: ${voter.address}`,
+  ].join('\n');
+
 interface VoterCardProps {
   voter: Voter;
-  index: number;
+  onPrint: (voter: Voter) => void;
 }
- 
-const VoterCard: React.FC<VoterCardProps> = ({ voter, index }) => {
+
+export default function VoterCard({ voter, onPrint }: VoterCardProps) {
   const [copied, setCopied] = useState(false);
-  const [hovered, setHovered] = useState(false);
- 
-  const handleCopy = () => {
-    const text = `
-নাম: ${voter.name}
-ভোটার নং: ${voter.voter_no}
-পিতার নাম: ${voter.father_name}
-মাতার নাম: ${voter.mother_name}
-জন্ম তারিখ: ${voter.date_of_birth}
-ঠিকানা: ${voter.address}
-    `.trim();
- 
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
- 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${voter.name} - ভোটার তথ্য`,
-        text: `${voter.name} - ভোটার নং: ${voter.voter_no}`,
-      }).catch((err) => console.log('Share failed:', err));
+  const female = voter.gender === 'মহিলা';
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(describe(voter));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Copy failed:', error);
     }
   };
- 
+
+  const share = () => {
+    navigator.share({ title: `${voter.name} - ভোটার তথ্য`, text: describe(voter) }).catch(() => {});
+  };
+
+  const rows = [
+    ['পিতা', voter.father_name],
+    ['মাতা', voter.mother_name],
+    // বাংলা "১" অস্পষ্ট দেখায়, তাই তারিখটা ইংরেজি সংখ্যায়
+    ['জন্ম তারিখ', voter.date_of_birth],
+    ['পেশা', voter.occupation],
+    ['ঠিকানা', voter.address],
+  ];
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: index * 0.08 }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="relative group cursor-pointer"
-    >
-      <div
-        className="relative bg-gradient-to-br from-white via-slate-50 to-slate-100 rounded-2xl overflow-hidden transition-all duration-300 transform"
-        style={{
-          boxShadow: hovered
-            ? `0 35px 80px rgba(0, 0, 0, 0.12),
-               inset 0 1px 2px rgba(255, 255, 255, 1),
-               inset 0 0 0 1px rgba(0, 0, 0, 0.03)`
-            : `0 20px 60px rgba(0, 0, 0, 0.08),
-               inset 0 1px 2px rgba(255, 255, 255, 0.9),
-               inset 0 0 0 1px rgba(0, 0, 0, 0.02)`,
-          transform: hovered ? 'translateY(-8px)' : 'translateY(0)',
-        }}
-      >
-        {/* Decorative Gradient Border */}
-        <div
-          className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        ></div>
- 
-        {/* Decorative Background */}
-        <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-blue-200/10 to-purple-200/10 rounded-full blur-xl"></div>
-        <div className="absolute bottom-0 left-0 w-20 h-20 bg-gradient-to-tr from-pink-200/10 to-purple-200/10 rounded-full blur-xl"></div>
- 
-        {/* Content */}
-        <div className="relative z-10 p-5 sm:p-6">
-          {/* Header with Serial Number and Gender */}
-          <div className="flex items-start justify-between gap-3 mb-5 pb-4 border-b border-slate-200/50">
-            {/* Left: Gender Badge */}
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: index * 0.08 + 0.1 }}
+    <article className="animate-rise flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-lg">
+      <div className={`h-1.5 ${female ? 'bg-rose-500' : 'bg-emerald-600'}`} />
+      <div className="flex-1 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span
+              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                female ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+              }`}
             >
-              <span
-                className="inline-block px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-white"
-                style={{
-                  background: voter.gender === 'মহিলা'
-                    ? 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
-                    : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  boxShadow: `0 4px 15px rgba(${voter.gender === 'মহিলা' ? '245, 87, 108' : '102, 126, 234'}, 0.3)`,
-                }}
-              >
-                {voter.gender === 'মহিলা' ? '👩 মহিলা' : '👨 পুরুষ'}
-              </span>
-            </motion.div>
- 
-            {/* Right: Serial Number Badge */}
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: index * 0.08 + 0.15 }}
-              className="flex-shrink-0"
-            >
-              <div
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg flex items-center justify-center font-bold text-white text-lg sm:text-xl"
-                style={{
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  boxShadow: `0 8px 20px rgba(102, 126, 234, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.2)`,
-                }}
-              >
-                #{voter.serial_no}
-              </div>
-            </motion.div>
+              {voter.gender}
+            </span>
+            <h3 className="mt-1.5 text-lg font-bold leading-snug break-words text-slate-900">{voter.name}</h3>
           </div>
- 
-          {/* Voter Name */}
-          <motion.h3
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: index * 0.08 + 0.2 }}
-            className="text-xl sm:text-2xl font-bold text-slate-800 mb-4 break-words leading-tight"
-          >
-            {voter.name}
-          </motion.h3>
- 
-          {/* Info Grid */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: index * 0.08 + 0.25 }}
-            className="space-y-3 mb-5"
-          >
-            {/* Voter Number */}
-            <div className="grid grid-cols-[140px_1fr] gap-4">
-              <span className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wider">ভোটার নং</span>
-              <span className="text-sm sm:text-base font-medium text-slate-800 break-all">{voter.voter_no}</span>
-            </div>
- 
-            {/* Father's Name */}
-            <div className="grid grid-cols-[140px_1fr] gap-4">
-              <span className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wider">পিতার নাম</span>
-              <span className="text-sm sm:text-base font-medium text-slate-800">{voter.father_name}</span>
-            </div>
- 
-            {/* Mother's Name */}
-            <div className="grid grid-cols-[140px_1fr] gap-4">
-              <span className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wider">মাতার নাম</span>
-              <span className="text-sm sm:text-base font-medium text-slate-800">{voter.mother_name}</span>
-            </div>
- 
-            {/* Date of Birth */}
-            <div className="grid grid-cols-[140px_1fr] gap-4">
-              <span className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wider">জন্ম তারিখ</span>
-              <span className="text-sm sm:text-base font-medium text-slate-800">{voter.date_of_birth}</span>
-            </div>
- 
-            {/* Divider */}
-            <div className="h-px bg-gradient-to-r from-slate-200 via-slate-300 to-slate-200 my-3"></div>
- 
-            {/* Address */}
-            <div className="grid grid-cols-[140px_1fr] gap-4">
-              <span className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wider">ঠিকানা</span>
-              <span className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed break-words">
-                {voter.address}
-              </span>
-            </div>
-          </motion.div>
- 
-          {/* Action Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.08 + 0.3 }}
-            className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-slate-200/50"
-          >
-            {/* Copy Button */}
-            <button
-              onClick={handleCopy}
-              className="relative group/btn flex items-center justify-center gap-1.5 px-3 py-2.5 sm:px-4 sm:py-3 rounded-lg font-semibold text-xs sm:text-sm text-slate-700 transition-all duration-300 overflow-hidden min-h-10"
-              style={{
-                background: 'linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%)',
-                boxShadow: `0 4px 12px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.8)`,
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 20px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.9)`;
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 12px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.8)`;
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
-              }}
-              title="তথ্য কপি করুন"
-            >
-              {copied ? <CheckCircle size={16} className="text-green-500" /> : <Copy size={16} />}
-              <span className="hidden sm:inline">কপি</span>
-            </button>
- 
-            {/* Share Button */}
-            <button
-              onClick={handleShare}
-              className="relative group/btn flex items-center justify-center gap-1.5 px-3 py-2.5 sm:px-4 sm:py-3 rounded-lg font-semibold text-xs sm:text-sm text-slate-700 transition-all duration-300 overflow-hidden min-h-10"
-              style={{
-                background: 'linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%)',
-                boxShadow: `0 4px 12px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.8)`,
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 8px 20px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.9)`;
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = `0 4px 12px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.8)`;
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
-              }}
-              title="শেয়ার করুন"
-            >
-              <Share2 size={16} />
-              <span className="hidden sm:inline">শেয়ার</span>
-            </button>
-          </motion.div>
+          <div className="shrink-0 rounded-xl bg-slate-900 px-3 py-1.5 text-center text-white">
+            <span className="block text-[11px] leading-tight text-slate-300">ক্রমিক</span>
+            <span className="block text-xl font-bold leading-tight">{toBn(voter.serial_no)}</span>
+          </div>
         </div>
- 
-        {/* Copy Success Animation */}
-        {copied && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 rounded-2xl bg-green-500/20 flex items-center justify-center text-green-700 font-bold text-sm sm:text-base backdrop-blur-sm"
-          >
-            ✓ কপি হয়েছে
-          </motion.div>
-        )}
+
+        <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2">
+          <span className="block text-xs text-slate-500">ভোটার নম্বর</span>
+          <span className="block text-lg font-bold tracking-wider">{voter.voter_no}</span>
+        </div>
+
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-slate-500">{label}</dt>
+              <dd className="font-medium break-words">{value || '—'}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </motion.div>
+
+      <button
+        type="button"
+        onClick={() => onPrint(voter)}
+        className="mx-4 mb-3 flex items-center justify-center gap-2 rounded-xl border border-emerald-600 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white sm:mx-5"
+      >
+        <Printer size={16} />
+        ভোটার স্লিপ (প্রিন্ট / ডাউনলোড)
+      </button>
+
+      <footer className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
+        <span className="flex min-w-0 items-center gap-1 text-xs font-semibold text-slate-600">
+          <MapPin size={14} className="shrink-0 text-emerald-600" />
+          <span className="truncate">
+            {voter.area_name} · {toBn(voter.area_code)}
+          </span>
+        </span>
+        <span className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={copy}
+            aria-label="তথ্য কপি করুন"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white hover:text-emerald-700"
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? 'কপি হয়েছে' : 'কপি'}
+          </button>
+          {typeof navigator.share === 'function' && (
+            <button
+              type="button"
+              onClick={share}
+              aria-label="শেয়ার করুন"
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white hover:text-emerald-700"
+            >
+              <Share2 size={14} />
+              শেয়ার
+            </button>
+          )}
+        </span>
+      </footer>
+    </article>
   );
-};
- 
-export default VoterCard;
+}
